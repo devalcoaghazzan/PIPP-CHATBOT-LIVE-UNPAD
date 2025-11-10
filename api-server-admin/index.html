@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Database Pertanyaan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for better alert/confirm messages */
+        .custom-alert-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .custom-alert-box {
+            background-color: white;
+            padding: 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+        .custom-alert-box h3 {
+            font-weight: bold;
+            font-size: 1.25rem; /* text-xl */
+            margin-bottom: 16px;
+        }
+        .custom-alert-box p {
+            margin-bottom: 24px;
+            color: #4a5568; /* text-gray-700 */
+        }
+        .custom-alert-box button {
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .custom-alert-box .confirm-buttons button:first-child {
+            background-color: #e2e8f0; /* bg-gray-300 */
+            color: #2d3748; /* text-gray-800 */
+            margin-right: 8px;
+        }
+        .custom-alert-box .confirm-buttons button:last-child {
+            background-color: #ef4444; /* bg-red-500 */
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-6 font-sans">
+    <div class="max-w-6xl mx-auto">
+        <h1 class="text-3xl font-bold mb-6 text-center text-gray-800">Database Pertanyaan</h1>
+
+        <div class="mb-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <input type="text" id="search" placeholder="Cari pertanyaan, intent, atau parent..."
+                   class="flex-1 border border-gray-300 rounded-md px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-300 shadow-sm" />
+
+            <div class="flex items-center gap-2">
+                <label for="parent-filter" class="font-semibold text-gray-700">Filter Parent:</label>
+                <select id="parent-filter" class="border border-gray-300 rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-300 shadow-sm">
+                    <option value="">Semua Parent</option>
+                    </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <label for="limit" class="font-semibold text-gray-700">Tampilkan Baris:</label>
+                <select id="limit" class="border border-gray-300 rounded-md px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-300 shadow-sm">
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                    <option value="500">500</option>
+                </select>
+                <button id="open-modal" class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition duration-200 ease-in-out shadow-md">
+                    + Tambah Data
+                </button>
+            </div>
+        </div>
+
+        <div id="data-container" class="space-y-4 mb-6"></div>
+
+        <div id="pagination" class="flex justify-center gap-2 mt-4"></div>
+    </div>
+
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white p-6 rounded-lg w-full max-w-md shadow-xl">
+            <h2 class="text-2xl font-bold mb-4 text-gray-800">Tambah Data</h2>
+            <form id="add-form" class="space-y-4">
+                <div>
+                    <label for="add-intent" class="block font-semibold text-gray-700 mb-1">Intent</label>
+                    <input type="text" id="add-intent" required
+                           class="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300" />
+                </div>
+
+                <div>
+                    <label for="parent-select" class="block font-semibold text-gray-700 mb-1">Parent Intent</label>
+                    <select id="parent-select"
+                            class="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300">
+                        <option value="">-- Tambah Baru --</option>
+                    </select>
+                    <input type="text" id="new-parent"
+                           class="mt-2 w-full border border-gray-300 px-3 py-2 rounded-md hidden focus:outline-none focus:ring-2 focus:ring-blue-300"
+                           placeholder="Masukkan parent intent baru" />
+                </div>
+
+                <div>
+                    <label for="add-question" class="block font-semibold text-gray-700 mb-1">Pertanyaan</label>
+                    <textarea id="add-question" rows="2"
+                              class="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300" required></textarea>
+                </div>
+
+                <div>
+                    <label for="add-response" class="block font-semibold text-gray-700 mb-1">Respon</label>
+                    <textarea id="add-response" rows="3"
+                              class="w-full border border-gray-300 px-3 py-2 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-300"></textarea>
+                </div>
+
+                <div class="flex justify-end gap-2">
+                    <button type="button" id="cancel-modal" class="px-4 py-2 bg-gray-300 text-gray-800 rounded-md hover:bg-gray-400 transition duration-200 ease-in-out">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition duration-200 ease-in-out">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const dataContainer = document.getElementById('data-container');
+        const pagination = document.getElementById('pagination');
+        const limitSelect = document.getElementById('limit');
+        const searchInput = document.getElementById('search');
+        const parentFilterSelect = document.getElementById('parent-filter'); // New: Parent filter select
+        const modal = document.getElementById('modal');
+
+        let allData = []; // Stores all fetched data
+        let filteredData = []; // Stores data after search and parent filters
+        let currentPage = 1;
+
+        /**
+         * Creates a styled tag element.
+         * @param {string} text - The text content of the tag.
+         * @param {string} colorClass - The Tailwind CSS color class prefix (e.g., 'blue', 'green').
+         * @returns {HTMLSpanElement} The created span element.
+         */
+        function createTag(text, colorClass) {
+            const tag = document.createElement('span');
+            tag.textContent = text;
+            tag.className = `inline-block bg-${colorClass}-200 text-${colorClass}-800 text-xs font-semibold mr-2 px-2.5 py-0.5 rounded-full`;
+            return tag;
+        }
+
+        /**
+         * Displays a custom alert message.
+         * @param {string} message - The message to display.
+         */
+        function customAlert(message) {
+            const overlay = document.createElement('div');
+            overlay.className = 'custom-alert-overlay';
+            overlay.innerHTML = `
+                <div class="custom-alert-box">
+                    <h3>Pemberitahuan</h3>
+                    <p>${message}</p>
+                    <button class="bg-blue-600 text-white hover:bg-blue-700 transition duration-200 ease-in-out">OK</button>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+
+            overlay.querySelector('button').onclick = () => {
+                document.body.removeChild(overlay);
+            };
+        }
+
+        /**
+         * Displays a custom confirmation dialog.
+         * @param {string} message - The confirmation message.
+         * @returns {Promise<boolean>} A promise that resolves to true if confirmed, false otherwise.
+         */
+        function customConfirm(message) {
+            return new Promise((resolve) => {
+                const overlay = document.createElement('div');
+                overlay.className = 'custom-alert-overlay';
+                overlay.innerHTML = `
+                    <div class="custom-alert-box">
+                        <h3>Konfirmasi</h3>
+                        <p>${message}</p>
+                        <div class="confirm-buttons flex justify-center gap-2">
+                            <button class="cancel-btn px-4 py-2 bg-gray-300 text-gray-800 rounded-md hover:bg-gray-400 transition duration-200 ease-in-out">Batal</button>
+                            <button class="confirm-btn px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 transition duration-200 ease-in-out">Hapus</button>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(overlay);
+
+                overlay.querySelector('.confirm-btn').onclick = () => {
+                    document.body.removeChild(overlay);
+                    resolve(true);
+                };
+
+                overlay.querySelector('.cancel-btn').onclick = () => {
+                    document.body.removeChild(overlay);
+                    resolve(false);
+                };
+            });
+        }
+
+
+        /**
+         * Renders a single page of data into the container.
+         * @param {Array<Object>} data - The data to render.
+         * @param {number} limit - The maximum number of items per page.
+         * @param {number} page - The current page number.
+         */
+        function renderDataPage(data, limit, page) {
+            dataContainer.innerHTML = '';
+            const start = (page - 1) * limit;
+            const end = start + limit;
+            const pageData = data.slice(start, end);
+
+            if (pageData.length === 0 && data.length > 0 && page > 1) {
+                // If current page is empty but there's data, go back to previous page
+                currentPage--;
+                renderDataPage(data, limit, currentPage);
+                return;
+            } else if (pageData.length === 0 && data.length === 0) {
+                dataContainer.innerHTML = '<p class="text-center text-gray-600 text-lg py-8">Tidak ada data yang ditemukan.</p>';
+                pagination.innerHTML = ''; // Clear pagination if no data
+                return;
+            }
+
+
+            pageData.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'flex flex-col md:flex-row bg-white rounded-lg shadow-md p-4 items-start justify-between transition transform hover:scale-[1.005] duration-200 ease-in-out';
+
+                const left = document.createElement('div');
+                left.className = 'w-full md:w-1/2 pr-0 md:pr-4 md:border-r md:border-gray-200 mb-4 md:mb-0';
+                left.innerHTML = `<p class="mb-2 font-medium text-gray-800 text-lg">${item.question}</p>`;
+                const tagsDiv = document.createElement('div');
+                tagsDiv.className = 'flex flex-wrap gap-2';
+                if (item.intent) tagsDiv.appendChild(createTag(item.intent, 'blue'));
+                if (item.parent_intent) tagsDiv.appendChild(createTag(item.parent_intent, 'green'));
+                left.appendChild(tagsDiv);
+
+                const right = document.createElement('div');
+                right.className = 'w-full md:w-1/2 pl-0 md:pl-4 flex flex-col gap-2';
+                const responseP = document.createElement('p');
+                responseP.textContent = item.response || '⚠️ Tidak ada respon ditemukan.';
+                responseP.className = 'text-gray-700 break-words whitespace-pre-wrap text-base';
+                right.appendChild(responseP);
+
+                const btnGroup = document.createElement('div');
+                btnGroup.className = 'flex gap-2 mt-4 md:mt-2 justify-end'; // Align buttons to the right
+
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Edit';
+                editBtn.className = 'bg-yellow-500 text-white px-4 py-2 rounded-md text-sm hover:bg-yellow-600 transition duration-200 ease-in-out shadow-sm';
+                editBtn.onclick = () => {
+                    const intentKey = item.intent || item.parent_intent;
+                    if (!intentKey) return customAlert("⚠️ Tidak bisa mengedit: intent tidak ada.");
+                    window.location.href = `edit.html?intent=${encodeURIComponent(item.intent)}&parent_intent=${encodeURIComponent(item.parent_intent)}`;
+                };
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Hapus';
+                deleteBtn.className = 'bg-red-500 text-white px-4 py-2 rounded-md text-sm hover:bg-red-600 transition duration-200 ease-in-out shadow-sm';
+                if (!item.intent && !item.parent_intent) {
+                    deleteBtn.disabled = true;
+                    deleteBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                } else {
+                    deleteBtn.onclick = async () => {
+                        const intentKey = item.intent && item.parent_intent
+                            ? `${item.parent_intent}->${item.intent}`
+                            : item.intent || item.parent_intent;
+
+                        const confirmed = await customConfirm(`Anda yakin ingin menghapus intent "${intentKey}"?`);
+                        if (confirmed) {
+                            try {
+                                const res = await fetch('http://127.0.0.1:8000/delete', { //AWAL 8001, DIUBAH KE 8000
+                                    method: 'DELETE',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({ intent: intentKey })
+                                });
+                                if (res.ok) {
+                                    customAlert('Berhasil dihapus!');
+                                    fetchData(); // Re-fetch and re-render data
+                                } else {
+                                    customAlert('Gagal menghapus data.');
+                                }
+                            } catch (error) {
+                                console.error('Error deleting data:', error);
+                                customAlert('Terjadi kesalahan saat menghapus data.');
+                            }
+                        }
+                    };
+                }
+
+                btnGroup.appendChild(editBtn);
+                btnGroup.appendChild(deleteBtn);
+                right.appendChild(btnGroup);
+                row.appendChild(left);
+                row.appendChild(right);
+                dataContainer.appendChild(row);
+            });
+
+            renderPagination(data.length, limit, page);
+        }
+
+        /**
+         * Renders the pagination buttons.
+         * @param {number} totalItems - Total number of items.
+         * @param {number} limit - Items per page.
+         * @param {number} currentPage - The current active page.
+         */
+        function renderPagination(totalItems, limit, currentPage) {
+            const totalPages = Math.ceil(totalItems / limit);
+            pagination.innerHTML = '';
+
+            if (totalPages <= 1) return;
+
+            // Previous button
+            if (currentPage > 1) {
+                const prev = document.createElement('button');
+                prev.textContent = 'Prev';
+                prev.className = 'px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition duration-200 ease-in-out shadow-sm';
+                prev.onclick = () => {
+                    currentPage--;
+                    renderDataPage(filteredData, parseInt(limitSelect.value), currentPage);
+                };
+                pagination.appendChild(prev);
+            }
+
+            // Page number buttons
+            const maxButtons = 5; // Max number of page buttons to show
+            let startPage = Math.max(1, currentPage - Math.floor(maxButtons / 2));
+            let endPage = Math.min(totalPages, startPage + maxButtons - 1);
+
+            if (endPage - startPage + 1 < maxButtons) {
+                startPage = Math.max(1, endPage - maxButtons + 1);
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                const btn = document.createElement('button');
+                btn.textContent = i;
+                btn.className = `px-4 py-2 rounded-md shadow-sm ${i === currentPage ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'} transition duration-200 ease-in-out`;
+                btn.onclick = () => {
+                    currentPage = i;
+                    renderDataPage(filteredData, parseInt(limitSelect.value), currentPage);
+                };
+                pagination.appendChild(btn);
+            }
+
+            // Next button
+            if (currentPage < totalPages) {
+                const next = document.createElement('button');
+                next.textContent = 'Next';
+                next.className = 'px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition duration-200 ease-in-out shadow-sm';
+                next.onclick = () => {
+                    currentPage++;
+                    renderDataPage(filteredData, parseInt(limitSelect.value), currentPage);
+                };
+                pagination.appendChild(next);
+            }
+        }
+
+        /**
+         * Filters the data based on search input and parent intent selection, then renders the page.
+         */
+        function filterAndRender() {
+            const search = searchInput.value.toLowerCase();
+            const selectedParent = parentFilterSelect.value; // Get selected parent filter
+
+            filteredData = allData.filter(item => {
+                const matchesSearch = (
+                    (item.question && item.question.toLowerCase().includes(search)) ||
+                    (item.intent && item.intent.toLowerCase().includes(search)) ||
+                    (item.parent_intent && item.parent_intent.toLowerCase().includes(search))
+                );
+
+                const matchesParentFilter = (
+                    selectedParent === "" || // If "All Parents" is selected
+                    (item.parent_intent && item.parent_intent === selectedParent)
+                );
+
+                return matchesSearch && matchesParentFilter;
+            });
+            currentPage = 1; // Reset to first page after filtering
+            renderDataPage(filteredData, parseInt(limitSelect.value), currentPage);
+        }
+
+        /**
+         * Populates the parent filter dropdown with unique parent intents from allData.
+         */
+        function populateParentFilter() {
+            const uniqueParents = [...new Set(allData.map(d => d.parent_intent).filter(Boolean))].sort(); // Get unique and sort
+            parentFilterSelect.innerHTML = '<option value="">Semua Parent</option>'; // Reset
+            uniqueParents.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p;
+                opt.textContent = p;
+                parentFilterSelect.appendChild(opt);
+            });
+        }
+
+        /**
+         * Fetches data from the API, updates allData, and triggers rendering.
+         */
+        async function fetchData() {
+            try {
+                const res = await fetch('http://127.0.0.1:8000/data');
+                if (!res.ok) {
+                    throw new Error(`HTTP error! status: ${res.status}`);
+                }
+                allData = await res.json();
+                populateParentFilter(); // Populate parent filter after fetching data
+                filterAndRender(); // Apply initial filters and render
+            } catch (error) {
+                console.error('Error fetching data:', error);
+                dataContainer.innerHTML = '<p class="text-center text-red-500 text-lg py-8">Gagal memuat data. Pastikan server berjalan.</p>';
+            }
+        }
+
+        // Modal behavior
+        document.getElementById('open-modal').onclick = () => {
+            modal.classList.remove('hidden');
+            updateParentSelect(); // Update parent select in modal
+
+            // Explicitly ensure new-parent visibility and clear its value when modal opens
+            const parentSelect = document.getElementById('parent-select');
+            const newParentInput = document.getElementById('new-parent');
+            if (parentSelect.value === "") { // If "-- Tambah Baru --" is selected by default
+                newParentInput.classList.remove('hidden');
+            } else {
+                newParentInput.classList.add('hidden');
+            }
+            newParentInput.value = ""; // Always clear the new parent input on modal open
+        };
+        document.getElementById('cancel-modal').onclick = () => {
+            modal.classList.add('hidden');
+            document.getElementById('add-form').reset();
+            document.getElementById('new-parent').classList.add('hidden');
+        };
+        document.getElementById('parent-select').onchange = () => {
+            const newInput = document.getElementById('new-parent');
+            if (document.getElementById('parent-select').value === "") {
+                newInput.classList.remove('hidden');
+            } else {
+                newInput.classList.add('hidden');
+                newInput.value = "";
+            }
+        };
+
+        /**
+         * Updates the parent select dropdown in the add/edit modal with unique parent intents.
+         */
+        function updateParentSelect() {
+            const uniqueParents = [...new Set(allData.map(d => d.parent_intent).filter(Boolean))].sort();
+            const select = document.getElementById('parent-select');
+            select.innerHTML = '<option value="">-- Tambah Baru --</option>';
+            uniqueParents.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p;
+                opt.textContent = p;
+                select.appendChild(opt);
+            });
+        }
+
+        document.getElementById('add-form').onsubmit = async e => {
+            e.preventDefault();
+            const intent = document.getElementById('add-intent').value.trim();
+            const parentSelectValue = document.getElementById('parent-select').value;
+            const newParentInputValue = document.getElementById('new-parent').value.trim();
+            const parentIntent = parentSelectValue || newParentInputValue; // Determine parentIntent
+
+            const question = document.getElementById('add-question').value.trim();
+            const response = document.getElementById('add-response').value.trim();
+
+            if (!intent || !question) {
+                customAlert("Intent dan Pertanyaan wajib diisi.");
+                return;
+            }
+
+            // New validation: If "Tambah Baru" is selected, ensure new-parent field is not empty
+            if (parentSelectValue === "" && newParentInputValue === "") {
+                customAlert("Jika memilih '-- Tambah Baru --', parent intent baru tidak boleh kosong.");
+                return;
+            }
+
+            const payload = { intent, parent_intent: parentIntent, question, response };
+
+            try {
+                const res = await fetch('http://127.0.0.1:8000/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    customAlert("Data berhasil ditambahkan!");
+                    modal.classList.add('hidden');
+                    document.getElementById('add-form').reset();
+                    document.getElementById('new-parent').classList.add('hidden');
+                    fetchData(); // Re-fetch data to update table and filters
+                } else {
+                    const errorText = await res.text();
+                    customAlert(`Gagal menambahkan data: ${errorText}`);
+                }
+            } catch (error) {
+                console.error('Error adding data:', error);
+                customAlert('Terjadi kesalahan saat menambahkan data.');
+            }
+        };
+
+        // Event Listeners
+        limitSelect.onchange = () => filterAndRender();
+        searchInput.oninput = () => filterAndRender();
+        parentFilterSelect.onchange = () => filterAndRender(); // New: Event listener for parent filter
+
+        // Initial data fetch
+        fetchData();
+    </script>
+</body>
+</html>

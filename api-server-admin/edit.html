@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Edit Question & Response</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 p-6">
+  <div class="max-w-3xl mx-auto bg-white rounded shadow p-6">
+    <h1 class="text-2xl font-bold mb-4">Edit Question & Response</h1>
+
+    <div class="mb-4">
+      <a href="index.html" class="inline-block bg-gray-300 hover:bg-gray-400 text-gray-800 font-semibold px-4 py-2 rounded">
+        ← Kembali
+      </a>
+    </div>
+
+    <form id="edit-form" class="space-y-4">
+      <div>
+        <label class="block font-semibold">Intent</label>
+        <input type="text" id="intent" class="w-full border px-4 py-2 rounded" readonly />
+      </div>
+
+      <div>
+        <label class="block font-semibold">Parent Intent</label>
+        <input type="text" id="parent_intent" class="w-full border px-4 py-2 rounded" readonly />
+      </div>
+
+      <div>
+        <label class="block font-semibold">Question</label>
+        <textarea id="question" class="w-full border px-4 py-2 rounded" rows="3"></textarea>
+      </div>
+
+      <div>
+        <label class="block font-semibold">Response</label>
+        <textarea id="response" class="w-full border px-4 py-2 rounded" rows="15"></textarea>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const intent = params.get("intent");
+    const parent_intent = params.get("parent_intent");
+
+    document.addEventListener("DOMContentLoaded", () => {
+      fetchEditData();
+    });
+
+    async function fetchEditData() {
+      try {
+        const res = await fetch("http://127.0.0.1:8000/data"); //AWAL 8001, DIUBAH KE 8000
+        const data = await res.json();
+
+        const item = data.find(d =>
+          d.intent === intent && d.parent_intent === parent_intent
+        );
+
+        if (!item) {
+          alert("Data tidak ditemukan.");
+          return;
+        }
+
+        document.getElementById("intent").value = item.intent || "";
+        document.getElementById("parent_intent").value = item.parent_intent || "";
+        document.getElementById("question").value = item.question || "";
+        document.getElementById("response").value = item.response || "";
+      } catch (err) {
+        console.error("Gagal mengambil data:", err);
+      }
+    }
+
+    document.getElementById("edit-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        intent: document.getElementById("intent").value,
+        parent_intent: document.getElementById("parent_intent").value,
+        question: document.getElementById("question").value,
+        response: document.getElementById("response").value
+      };
+
+      const res = await fetch("http://127.0.0.1:8000/update", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        alert("Data berhasil diperbarui!");
+        window.location.href = "index.html";
+      } else {
+        alert("Gagal memperbarui data.");
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+fastapi
+pydantic
+transformers
+torch
+google-generativeai
+supabase
+uvicorn
+python-docx

@@ -1,0 +1,20 @@
+{
+    "intents": [
+      {
+        "tag": "greeting",
+        "patterns": ["Halo", "Hai", "Selamat pagi", "Apa kabar?"],
+        "responses": ["Halo!", "Hai, ada yang bisa saya bantu?", "Selamat datang!"]
+      },
+      {
+        "tag": "jam_kerja",
+        "patterns": ["Jam operasional?", "Kapan buka?", "Jam kerja kantor?"],
+        "responses": ["Kami buka dari Senin hingga Jumat, pukul 08.00 - 17.00."]
+      },
+      {
+        "tag": "tutup",
+        "patterns": ["Terima kasih", "Sampai jumpa", "Bye"],
+        "responses": ["Terima kasih telah menggunakan layanan kami!", "Sampai jumpa!"]
+      }
+    ]
+  }
+  
