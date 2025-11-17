@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from supabase import create_client, Client
 from dotenv import load_dotenv
+from pydantic import BaseModel
+import bcrypt
 
 load_dotenv()
 
@@ -36,6 +38,60 @@ def clean_intent(value: str) -> str:
     # remove spaces
     v = "".join(v.split())
     return v.lower()
+
+
+
+class AdminLoginBody(BaseModel):
+    username: str
+    password: str
+
+
+@app.post("/admin/login")
+async def admin_login(body: AdminLoginBody):
+    username = body.username.strip()
+    password = body.password.strip()
+
+    if not username or not password:
+        return JSONResponse(
+            status_code=400,
+            content={"detail": "Username dan password wajib diisi."},
+        )
+
+    # Ambil user dari Supabase
+    resp = (
+        supabase.table("admin_users")
+        .select("username, password_hash")
+        .eq("username", username)
+        .execute()
+    )
+
+    rows = resp.data or []
+    if not rows:
+        # username tidak ditemukan
+        return JSONResponse(
+            status_code=401,
+            content={"detail": "Username atau password salah."},
+        )
+
+    admin = rows[0]
+    stored_hash = (admin.get("password_hash") or "").encode("utf-8")
+
+    # ✅ Cek password yang diketik user dengan hash di database
+    if not bcrypt.checkpw(password.encode("utf-8"), stored_hash):
+        return JSONResponse(
+            status_code=401,
+            content={"detail": "Username atau password salah."},
+        )
+
+    # kalau lolos cek bcrypt → sukses login
+    return {"ok": True}
+
+
+
+
+
+
+
 
 
 @app.get("/data")
